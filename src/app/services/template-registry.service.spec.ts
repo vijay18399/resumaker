@@ -13,35 +13,32 @@ describe('TemplateRegistryService', () => {
     registry = TestBed.inject(TemplateRegistryService);
   });
 
-  it('should list all 8 available templates with metadata and defaultPrimaryColor', () => {
-    expect(registry.metadataList.length).toBe(8);
+  it('should list all available templates with metadata and defaultPrimaryColor', () => {
+    expect(registry.metadataList.length).toBe(6);
     const ids = registry.metadataList.map(m => m.id);
-    expect(ids).toContain('modern_cv');
     expect(ids).toContain('basic_resume');
-    expect(ids).toContain('brilliant_cv');
-    expect(ids).toContain('modern_resume');
-    expect(ids).toContain('atsthetic_cv');
-    expect(ids).toContain('grid_cv');
-    expect(ids).toContain('simple_technical');
-    expect(ids).toContain('resume_ofa');
+    expect(ids).toContain('meridian_cv');
+    expect(ids).toContain('horizon_executive');
+    expect(ids).toContain('nova_editorial');
+    expect(ids).toContain('vanguard_swiss');
+    expect(ids).toContain('nordic_bento');
 
-    expect(registry.getDefaultColor('modern_cv')).toBe('#dc3545');
-    expect(registry.getDefaultColor('brilliant_cv')).toBe('#2563eb');
-    expect(registry.getDefaultColor('modern_resume')).toBe('#0d9488');
-    expect(registry.getDefaultColor('atsthetic_cv')).toBe('#000000');
     expect(registry.getDefaultColor('basic_resume')).toBe('#0f172a');
+    expect(registry.getDefaultColor('meridian_cv')).toBe('#0f172a');
+    expect(registry.getDefaultColor('horizon_executive')).toBe('#0f172a');
+    expect(registry.getDefaultColor('nova_editorial')).toBe('#0f172a');
+    expect(registry.getDefaultColor('vanguard_swiss')).toBe('#0f172a');
+    expect(registry.getDefaultColor('nordic_bento')).toBe('#0f172a');
   });
 
   it('should render Typst code with interactive nav-links for every template', () => {
     const templates: TemplateId[] = [
-      'modern_cv',
       'basic_resume',
-      'brilliant_cv',
-      'modern_resume',
-      'atsthetic_cv',
-      'grid_cv',
-      'simple_technical',
-      'resume_ofa'
+      'meridian_cv',
+      'horizon_executive',
+      'nova_editorial',
+      'vanguard_swiss',
+      'nordic_bento'
     ];
 
     templates.forEach(id => {
@@ -54,7 +51,7 @@ describe('TemplateRegistryService', () => {
   });
 
   it('should render clean PDF code without nav-links using renderForPdf', () => {
-    const pdfCode = registry.renderForPdf('modern_cv', INITIAL_RESUME_DATA);
+    const pdfCode = registry.renderForPdf('basic_resume', INITIAL_RESUME_DATA);
     expect(pdfCode).toBeTruthy();
     expect(pdfCode).not.toContain('nav:section:');
     expect(pdfCode).not.toContain('nav:entry:');

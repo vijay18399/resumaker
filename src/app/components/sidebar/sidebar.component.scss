@@ -7,29 +7,50 @@
 }
 
 .form-sidenav {
-  width: 210px;
+  width: 220px;
   height: 100%;
-  background: #ffffff; // Clean pure white
+  background: #ffffff;
   border-right: 1px solid $color-border-subtle;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  overflow-y: auto;
+  overflow: hidden; // Keep outer shell strictly unscrollable
   user-select: none;
-  @include custom-scrollbar;
+
+  .sidenav-scrollable {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    @include custom-scrollbar;
+  }
+
+  .sidenav-header {
+    padding: 14px 16px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: $color-text-dim;
+  }
 
   .sidenav-list {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    padding: 4px 4px 0px;
+    gap: 2px;
+    padding: 0 8px;
+
+    &.cdk-drop-list-dragging .nav-item:not(.cdk-drag-placeholder) {
+      transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+    }
 
     .nav-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 7px 10px; // Comfortable height: ~34px
-      min-height: 34px;
+      gap: 7px;
+      padding: 6px 8px;
+      min-height: 36px;
       border-radius: 8px;
       cursor: pointer;
       color: $color-text-muted;
@@ -37,20 +58,54 @@
       font-weight: 500;
       line-height: 1.2;
       transition: all $transition-fast;
+      position: relative;
 
-      .nav-icon {
-        width: 17px;
-        height: 17px;
+      .drag-handle {
+        width: 16px;
+        height: 20px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: $color-text-muted;
-        flex-shrink: 0;
+        color: $color-text-dim;
+        cursor: grab;
+        opacity: 0.75; // Permanently visible
         transition: color $transition-fast;
+        flex-shrink: 0;
 
         svg {
-          width: 15px;
-          height: 15px;
+          width: 14px;
+          height: 14px;
+          fill: currentColor !important; // Protect against global 'svg { fill: none; }' from Typst preview
+
+          circle {
+            fill: currentColor !important; // Force solid filled dots
+          }
+        }
+
+        &:hover {
+          color: $color-primary;
+        }
+
+        &:active {
+          cursor: grabbing;
+        }
+      }
+
+      .lock-handle {
+        width: 16px;
+        height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: $color-text-dim;
+        opacity: 0.75;
+        flex-shrink: 0;
+
+        svg {
+          width: 13px;
+          height: 13px;
+          fill: none !important;
+          stroke: currentColor !important;
         }
       }
 
@@ -61,45 +116,70 @@
         text-overflow: ellipsis;
       }
 
-      .btn-visibility-toggle {
-        width: 20px;
-        height: 20px;
-        display: inline-flex;
+      .item-controls {
+        display: flex;
         align-items: center;
-        justify-content: center;
-        background: transparent;
-        border: none;
-        color: $color-text-dim;
-        cursor: pointer;
-        border-radius: 4px;
-        opacity: 0;
-        transition: opacity $transition-fast, color $transition-fast, background $transition-fast;
+        gap: 2px;
+        opacity: 0.6; // Permanently visible
+        transition: opacity $transition-fast;
 
-        svg {
-          width: 13px;
-          height: 13px;
-        }
-
-        &:hover {
-          color: $color-text-main;
-          background: #f1f5f9;
-        }
-
-        &.hidden-sec {
-          opacity: 1;
-          color: $color-border-strong;
+        .btn-ctrl {
+          width: 20px;
+          height: 20px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: transparent;
+          border: none;
+          color: $color-text-muted;
+          cursor: pointer;
+          border-radius: 4px;
+          font-size: 11px;
+          font-weight: 600;
+          padding: 0;
+          transition: all $transition-fast;
 
           &:hover {
-            color: $color-primary;
+            color: #ef4444;
+            background: #fee2e2;
           }
         }
+      }
+
+      // SortableJS Drag & Drop styling
+      &.sortable-ghost {
+        opacity: 0.35;
+        background: #f1f5f9;
+        border: 1.5px dashed $color-border-strong;
+      }
+
+      &.sortable-chosen {
+        background: #ffffff;
+        box-shadow: $shadow-md;
+      }
+
+      &.sortable-drag {
+        background: #ffffff !important;
+        border: 1px solid $color-border-strong !important;
+        box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.16), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
+        border-radius: 8px !important;
+        opacity: 1 !important;
+        cursor: grabbing !important;
+      }
+
+      &.is-locked {
+        cursor: pointer;
       }
 
       &:hover {
         background: #f8fafc;
         color: $color-text-main;
 
-        .btn-visibility-toggle {
+        .drag-handle {
+          color: $color-text-main;
+        }
+
+        .item-controls {
           opacity: 1;
         }
       }
@@ -109,17 +189,502 @@
         color: $color-primary;
         font-weight: 600;
 
-        .nav-icon {
+        .drag-handle {
           color: $color-primary;
         }
 
-        .btn-visibility-toggle {
+        .item-controls {
+          opacity: 0.8;
+        }
+
+        &:hover .item-controls {
           opacity: 1;
-          color: $color-primary;
         }
       }
     }
   }
+
+  .add-section-wrapper {
+    margin-top: 12px;
+    padding: 0 10px 10px;
+    position: relative;
+
+    .btn-add-section {
+      width: 100%;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px dashed $color-border-strong;
+      background: #fafafa;
+      color: $color-text-muted;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all $transition-fast;
+
+      .plus-icon {
+        width: 13px;
+        height: 13px;
+      }
+
+      &:hover {
+        background: #ffffff;
+        border-color: $color-primary;
+        color: $color-primary;
+        box-shadow: $shadow-sm;
+      }
+    }
+  }
+
+  .mobile-manage-wrapper {
+    display: none;
+  }
+
+  .sidebar-io-actions {
+    flex-shrink: 0;
+    padding: 12px 10px 16px;
+    border-top: 1px solid $color-border-subtle;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .btn-sidebar-io {
+      flex: 1;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: $color-text-muted;
+      background: #f8fafc;
+      border: 1px solid $color-border-subtle;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all $transition-fast;
+
+      svg {
+        width: 13px;
+        height: 13px;
+        color: $color-text-muted;
+      }
+
+      &:hover {
+        background: #f1f5f9;
+        border-color: $color-border-strong;
+        color: $color-text-main;
+
+        svg {
+          color: $color-text-main;
+        }
+      }
+    }
+  }
+
+  // Resumake Meta-style Add Section Modal
+  .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 16px;
+    animation: fadeIn 150ms ease-out;
+
+    .add-section-modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.22);
+      border: 1px solid $color-border-subtle;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: modalSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+
+      @media (max-width: 600px) {
+        padding: 16px;
+        max-height: calc(100dvh - 20px);
+        border-radius: 14px;
+        gap: 12px;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        .modal-title {
+          font-size: 18px;
+          font-weight: 700;
+          color: $color-text-main;
+          margin: 0;
+
+          @media (max-width: 600px) {
+            font-size: 16px;
+          }
+        }
+
+        .btn-modal-close {
+          width: 32px;
+          height: 32px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          background: transparent;
+          border: none;
+          color: $color-text-muted;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 14px;
+          transition: all $transition-fast;
+
+          &:hover, &:active {
+            background: #f1f5f9;
+            color: $color-text-main;
+          }
+        }
+      }
+
+      .modal-subtitle {
+        font-size: 13px;
+        color: $color-text-muted;
+        margin: -8px 0 4px;
+
+        @media (max-width: 600px) {
+          font-size: 12px;
+          margin: -4px 0 2px;
+        }
+      }
+
+      .modal-section-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        max-height: 380px;
+        overflow-y: auto;
+        padding-right: 4px;
+        @include custom-scrollbar;
+
+        @media (max-width: 600px) {
+          grid-template-columns: 1fr;
+          gap: 8px;
+          max-height: 60vh;
+          max-height: 60dvh;
+          padding-right: 2px;
+        }
+
+        .modal-section-card {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 12px 14px;
+          border-radius: 8px;
+          border: 1px solid $color-border-subtle;
+          background: #ffffff;
+          cursor: pointer;
+          transition: all $transition-fast;
+          text-align: left;
+          position: relative;
+
+          @media (max-width: 600px) {
+            padding: 10px 12px;
+            gap: 10px;
+          }
+
+          .card-icon {
+            width: 22px;
+            height: 22px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: $color-primary;
+            flex-shrink: 0;
+            margin-top: 1px;
+
+            svg {
+              width: 18px;
+              height: 18px;
+            }
+          }
+
+          .card-text {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+
+            .card-title {
+              display: block;
+              font-size: 13.5px;
+              font-weight: 600;
+              color: $color-text-main;
+              line-height: 1.25;
+            }
+
+            .card-desc {
+              display: block;
+              font-size: 11.5px;
+              line-height: 1.35;
+              color: $color-text-muted;
+            }
+          }
+
+          .card-add-badge {
+            font-size: 11px;
+            font-weight: 700;
+            color: $color-primary;
+            background: $color-primary-light;
+            padding: 2px 6px;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity $transition-fast;
+            align-self: flex-start;
+
+            @media (max-width: 600px) {
+              opacity: 1; // Always visible on touchscreens where hover doesn't exist
+            }
+          }
+
+          &:hover {
+            border-color: $color-primary;
+            background: #fffcfd;
+            transform: translateY(-1px);
+            box-shadow: $shadow-sm;
+
+            .card-add-badge {
+              opacity: 1;
+            }
+          }
+        }
+      }
+
+      .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 8px;
+        border-top: 1px solid $color-border-subtle;
+
+        .btn-modal-cancel {
+          height: 34px;
+          padding: 0 16px;
+          border-radius: 6px;
+          border: 1px solid $color-border-strong;
+          background: #ffffff;
+          font-size: 13px;
+          font-weight: 600;
+          color: $color-text-muted;
+          cursor: pointer;
+          transition: all $transition-fast;
+
+          &:hover {
+            background: #f8fafc;
+            color: $color-text-main;
+          }
+        }
+      }
+    }
+
+    // Mobile Manage Sections Sheet Styles
+    .manage-sections-modal {
+      .manage-modal-body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-right: 2px;
+        @include custom-scrollbar;
+      }
+
+      .manage-group-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: $color-text-muted;
+
+        &.manage-add-heading {
+          margin-top: 6px;
+        }
+      }
+
+      .manage-section-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        .manage-section-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 6px 8px 6px 12px;
+          border-radius: 8px;
+          border: 1px solid $color-border-subtle;
+          background: #ffffff;
+
+          &.is-active {
+            border-color: $color-primary;
+            background: $color-primary-light;
+
+            .manage-row-name {
+              color: $color-primary;
+            }
+          }
+
+          .manage-row-select {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: transparent;
+            border: none;
+            padding: 4px 0;
+            text-align: left;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: $color-text-main;
+
+            .manage-row-name {
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+            }
+
+            .manage-required-badge {
+              font-size: 10.5px;
+              font-weight: 600;
+              color: $color-text-muted;
+              background: #f1f5f9;
+              padding: 2px 7px;
+              border-radius: 999px;
+              flex-shrink: 0;
+            }
+          }
+
+          .manage-row-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+
+            .btn-manage-action {
+              width: 32px;
+              height: 32px;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              border-radius: 6px;
+              border: 1px solid $color-border-subtle;
+              background: #f8fafc;
+              color: $color-text-main;
+              font-size: 13px;
+              font-weight: 700;
+              cursor: pointer;
+              transition: all $transition-fast;
+
+              &:active:not(:disabled) {
+                background: #e2e8f0;
+              }
+
+              &:disabled {
+                opacity: 0.35;
+                cursor: not-allowed;
+              }
+
+              &.btn-remove {
+                color: #dc2626;
+                border-color: #fecaca;
+                background: #fef2f2;
+
+                &:active {
+                  background: #fee2e2;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      .manage-add-grid {
+        max-height: none;
+        overflow: visible;
+      }
+
+      .manage-modal-footer {
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+
+        .manage-io-group {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+
+          .btn-modal-io {
+            height: 32px;
+            padding: 0 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            border: 1px solid $color-border-subtle;
+            background: #f8fafc;
+            font-size: 12px;
+            font-weight: 600;
+            color: $color-text-main;
+            cursor: pointer;
+          }
+        }
+
+        .btn-modal-done {
+          height: 34px;
+          padding: 0 18px;
+          border-radius: 6px;
+          border: none;
+          background: $color-primary;
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+      }
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalSlideUp {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 // Mobile / Tablet Responsive Navigation: Horizontal pill bar
@@ -133,54 +698,127 @@
   .form-sidenav {
     width: 100%;
     height: auto;
-    max-height: 48px;
+    flex-direction: row;
+    align-items: center;
     border-right: none;
     border-bottom: 1px solid $color-border-subtle;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: hidden;
     padding: 0;
-    -webkit-overflow-scrolling: touch;
+
+    .sidenav-header {
+      display: none;
+    }
+
+    .sidenav-scrollable {
+      flex: 1;
+      min-width: 0;
+      flex-direction: row;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      touch-action: pan-x;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 10px;
+      gap: 6px;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      scrollbar-width: none;
+
+      @media (hover: hover) and (pointer: fine) {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+
+        &::-webkit-scrollbar {
+          display: block;
+          height: 3px;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          background: rgba(148, 163, 184, 0.55);
+          border-radius: 3px;
+        }
+      }
+    }
 
     .sidenav-list {
       flex-direction: row;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
+      padding: 0;
       width: max-content;
+      touch-action: pan-x;
 
       .nav-item {
         flex-shrink: 0;
         min-height: 32px;
-        padding: 5px 10px;
+        padding: 4px 10px;
         border-radius: 16px;
         background: #f8fafc;
         border: 1px solid $color-border-subtle;
+        font-size: 12.5px;
+        gap: 5px;
 
-        .nav-icon svg {
-          width: 14px;
-          height: 14px;
+        .drag-handle, .lock-handle {
+          display: none; // Disable drag handle on mobile horizontal pill scroller
         }
 
-        .nav-label {
-          font-size: 12.5px;
-        }
-
-        // Clean, elegant mobile pill chip
-        &.is-hidden {
-          opacity: 0.6;
-          border-style: dashed;
-        }
-
-        // On mobile, keep chips clean and uncluttered by default
-        .btn-visibility-toggle {
+        .item-controls {
           display: none;
         }
 
         &.active {
           background: $color-primary-light;
-          border-color: $color-primary-border;
+          border-color: $color-primary;
+          color: $color-primary;
+          font-weight: 600;
         }
       }
+    }
+
+    .add-section-wrapper {
+      display: none; // Replaced on mobile by the pinned Manage Sections trigger
+    }
+
+    .mobile-manage-wrapper {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding: 6px 10px 6px 8px;
+      border-left: 1px solid $color-border-subtle;
+      background: #ffffff;
+
+      .btn-mobile-manage {
+        height: 32px;
+        padding: 0 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 16px;
+        border: 1px solid $color-border-strong;
+        background: #f8fafc;
+        color: $color-text-main;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+
+        .manage-icon {
+          width: 13px;
+          height: 13px;
+          color: $color-primary;
+        }
+
+        &:active {
+          background: #e2e8f0;
+        }
+      }
+    }
+
+    .sidebar-io-actions {
+      display: none; // Surfaced inside Manage Sections sheet on mobile
     }
   }
 }

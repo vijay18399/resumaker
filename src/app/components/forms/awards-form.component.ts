@@ -1,89 +1,136 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  inject,
+  viewChild,
+  ElementRef,
+  afterNextRender,
+  OnDestroy,
+  signal
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import Sortable from 'sortablejs';
 import { ResumeStore } from '../../services/resume-store.service';
 import { FormInputComponent } from '../ui/form-input.component';
-import { SectionVisibilityToggleComponent } from '../ui/section-visibility-toggle.component';
+import { SectionTitleComponent } from '../ui/section-title.component';
+import { FormAccordionItemComponent } from '../ui/form-accordion-item.component';
 
 @Component({
   selector: 'app-awards-form',
   standalone: true,
-  imports: [CommonModule, FormInputComponent, SectionVisibilityToggleComponent],
+  imports: [CommonModule, FormInputComponent, SectionTitleComponent, FormAccordionItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="form-container">
-      <div class="form-section-header">
-        <div class="header-info">
-          <div class="header-icon-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-            </svg>
-          </div>
-          <div class="header-text">
-            <h1>Honors & Awards</h1>
-            <p>Hackathon wins, corporate honors, and academic recognitions</p>
-          </div>
-        </div>
-        <div class="header-action">
-          <app-section-visibility-toggle
-            [isHidden]="!!store.hiddenSections()['awards']"
-            (toggle)="store.toggleSectionVisibility('awards')"
-          />
-          <button type="button" class="btn-nuxt-primary" (click)="store.addAward()">
-            + Add Award
-          </button>
-        </div>
-      </div>
+      <app-section-title section="awards">
+        <button type="button" class="btn-nuxt-primary" (click)="onAddAward()">
+          + Add Award
+        </button>
+      </app-section-title>
 
-      <div class="flex flex-col gap-4">
+      <!-- Accordion Collection List with Drag and Drop -->
+      <div class="accordion-collection-list" #sortableList>
         @for (award of store.awards(); track award.id; let idx = $index) {
-          <div class="nuxt-card collection-card" [id]="award.id">
-            <div class="card-top-bar">
-              <div class="card-item-title-group">
-                <span class="index-pill">{{ idx + 1 }}</span>
-                <span class="card-item-title">{{ award.title || 'Award Title' }}</span>
+          <div class="accordion-item-wrapper" [attr.data-id]="award.id">
+            <app-form-accordion-item
+              [title]="award.title || 'New Award'"
+              [isOpen]="openItemId() === award.id"
+              (isOpenChange)="onToggleItem(award.id!, $event)"
+              (delete)="store.removeAward(award.id!)">
+
+              <div class="form-vertical-flow">
+                <app-form-input
+                  label="Award Title"
+                  placeholder="e.g. 1st Place - Global AI Hackathon, Employee of the Year"
+                  [value]="award.title || ''"
+                  (valueChange)="store.updateAward(award.id!, { title: $event })"
+                />
+
+                <div class="form-row-grid">
+                  <app-form-input
+                    label="Awarder / Organization"
+                    placeholder="e.g. TechCrunch, Microsoft, IEEE"
+                    [value]="award.awarder || ''"
+                    (valueChange)="store.updateAward(award.id!, { awarder: $event })"
+                  />
+
+                  <app-form-input
+                    label="Date Received"
+                    placeholder="e.g. May 2024"
+                    [value]="award.date || ''"
+                    (valueChange)="store.updateAward(award.id!, { date: $event })"
+                  />
+                </div>
+
+                <app-form-input
+                  label="Summary / Impact"
+                  kind="textarea"
+                  [rows]="3"
+                  placeholder="Recognized out of 500+ global teams for creating an automated accessibility audit tool."
+                  [value]="award.summary || ''"
+                  (valueChange)="store.updateAward(award.id!, { summary: $event })"
+                />
               </div>
-              <div class="card-actions flex items-center gap-1">
-                <button type="button" class="btn-icon-subtle" (click)="store.moveAward(idx, 'up')" [disabled]="idx === 0" title="Move Up">↑</button>
-                <button type="button" class="btn-icon-subtle" (click)="store.moveAward(idx, 'down')" [disabled]="idx === store.awards().length - 1" title="Move Down">↓</button>
-                <button type="button" class="btn-icon-subtle delete" (click)="store.removeAward(award.id!)" title="Remove">✕</button>
-              </div>
-            </div>
 
-            <div class="form-vertical-flow">
-              <app-form-input
-                label="Award Title"
-                placeholder="e.g. 1st Place Global Hackathon"
-                [value]="award.title || ''"
-                (valueChange)="store.updateAward(award.id!, { title: $event })"
-              />
-
-              <app-form-input
-                label="Awarding Organization"
-                placeholder="e.g. TechCrunch, MIT, Stripe"
-                [value]="award.awarder || ''"
-                (valueChange)="store.updateAward(award.id!, { awarder: $event })"
-              />
-
-              <app-form-input
-                label="Date Received"
-                placeholder="e.g. May 2023"
-                [value]="award.date || ''"
-                (valueChange)="store.updateAward(award.id!, { date: $event })"
-              />
-
-              <app-form-input
-                label="Summary / Details"
-                placeholder="e.g. Awarded for developing real-time distributed consensus algorithm"
-                [value]="award.summary || ''"
-                (valueChange)="store.updateAward(award.id!, { summary: $event })"
-              />
-            </div>
+            </app-form-accordion-item>
           </div>
         }
       </div>
     </div>
   `
 })
-export class AwardsFormComponent {
+export class AwardsFormComponent implements OnDestroy {
   readonly store = inject(ResumeStore);
+  readonly sortableList = viewChild<ElementRef<HTMLElement>>('sortableList');
+  readonly openItemId = signal<string | null>(null);
+
+  private sortableInstance: Sortable | null = null;
+
+  constructor() {
+    afterNextRender(() => {
+      this.initSortable();
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.sortableInstance) {
+      this.sortableInstance.destroy();
+      this.sortableInstance = null;
+    }
+  }
+
+  onToggleItem(id: string, isOpen: boolean): void {
+    this.openItemId.set(isOpen ? id : null);
+  }
+
+  onAddAward(): void {
+    this.store.addAward();
+    const latest = this.store.awards()[this.store.awards().length - 1];
+    if (latest?.id) {
+      this.openItemId.set(latest.id);
+    }
+  }
+
+  private initSortable(): void {
+    const el = this.sortableList()?.nativeElement;
+    if (!el || this.sortableInstance) return;
+
+    this.sortableInstance = new Sortable(el, {
+      animation: 200,
+      handle: '.accordion-drag-handle',
+      forceFallback: true,
+      fallbackOnBody: true,
+      fallbackTolerance: 2,
+      ghostClass: 'sortable-ghost',
+      chosenClass: 'sortable-chosen',
+      dragClass: 'sortable-drag',
+      onEnd: (evt) => {
+        const oldIdx = evt.oldIndex;
+        const newIdx = evt.newIndex;
+        if (oldIdx !== undefined && newIdx !== undefined && oldIdx !== newIdx) {
+          this.store.reorderCollectionItems('awards', oldIdx, newIdx);
+        }
+      }
+    });
+  }
 }

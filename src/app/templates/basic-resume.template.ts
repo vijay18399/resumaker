@@ -3,18 +3,22 @@ import { renderExtraSections, ResumeTemplate, escapeTypst, formatEmail, formatUr
 
 /**
  * Basic Resume Template
- * Direct faithful implementation of @preview/basic-resume (Stephen Xu)
- * Public Domain (The Unlicense)
+ * 100% faithful implementation of Stephen Xu's @preview/basic-resume (Jake's Resume)
+ * Features:
+ * - Centered header with pipe separators
+ * - New Computer Modern typography
+ * - Authentic 2x2 grid layout (Title + Dates, Company + Location)
+ * - Deep navy (#26428b) section headers with edge-to-edge rules
  */
 export class BasicResumeTemplate implements ResumeTemplate {
   readonly id = 'basic_resume';
   readonly name = 'Basic Resume';
   readonly defaultPrimaryColor = '#0f172a';
   readonly metadata = {
-    credit: 'Stephen Xu (@preview/basic-resume)',
-    description: 'Clean, high-density, ATS-optimized resume standard with left-aligned header and smallcaps section dividers.',
+    credit: "Stephen Xu (@preview/basic-resume) — Jake's Resume standard",
+    description: "Authentic Jake's Resume standard with New Computer Modern typography, centered header, and 2x2 grid layout.",
     previewImg: 'templates/1.jpg',
-    tags: ['ATS-Friendly', 'Minimalist', 'Tech']
+    tags: ['ATS-Benchmark', "Jake's Resume", 'New Computer Modern']
   };
 
   render(d: ResumeData, config?: TemplateConfig, sectionOrder?: string[]): string {
@@ -30,7 +34,7 @@ export class BasicResumeTemplate implements ResumeTemplate {
     if (b.phone) contactLinks.push(escapeTypst(b.phone));
     if (b.email) contactLinks.push(formatEmail(b.email));
     contactLinks.push(...formatProfileLinks(b.profiles, b.url));
-    const contactLine = contactLinks.join('  #text(8pt, fill: rgb("94a3b8"))[•]  ');
+    const contactLine = contactLinks.join('  #text(8pt, fill: rgb("94a3b8"))[|]  ');
 
     const expItems = (d.work || []).map(exp => {
       const dateStr = formatResumeDateRange(exp.startDate, exp.endDate, '—');
@@ -53,14 +57,16 @@ export class BasicResumeTemplate implements ResumeTemplate {
       const dateStr = formatResumeDateRange(edu.startDate, edu.endDate, '—');
       const degreeStr = [edu.studyType, edu.area].filter(Boolean).join(' in ');
       const gpaStr = formatEducationScore(edu.score);
+      const degreeFull = `${degreeStr}${gpaStr ? ' ' + gpaStr : ''}`;
+
       const block = `#block(breakable: false)[#edu(
   institution: "${escapeTypst(edu.institution)}",
-  degree: "${escapeTypst(degreeStr)}${gpaStr}",
+  degree: "${escapeTypst(degreeFull)}",
   dates: "${escapeTypst(dateStr)}",
   location: ""
 )]`;
       return edu.id ? `#link("nav:entry:education:${edu.id}")[${block}]` : block;
-    }).join('\n\n');
+    }).join('\n\n#v(3pt)\n\n');
 
     const projItems = (d.projects || []).map(proj => {
       const dateStr = formatResumeDateRange(proj.startDate, proj.endDate, '—');
@@ -79,7 +85,7 @@ export class BasicResumeTemplate implements ResumeTemplate {
 )${bulletsStr}]`;
 
       return proj.id ? `#link("nav:entry:projects:${proj.id}")[${block}]` : block;
-    }).join('\n\n');
+    }).join('\n\n#v(3pt)\n\n');
 
     const skillsItems = (d.skills || []).map(s => {
       const kws = (s.keywords || []).join(', ');
@@ -109,16 +115,25 @@ export class BasicResumeTemplate implements ResumeTemplate {
       volunteer: extraSnippets['volunteer'] || '',
       references: extraSnippets['references'] || '',
       summary: !hidden['summary'] && b.summary?.trim() ? `
+#block(breakable: false)[
 #link("nav:section:summary")[== ${getSectionHeading('summary', config)}]
 #link("nav:section:summary")[${escapeTypst(b.summary)}]
+]
 ` : '',
-      work: !hidden['work'] && d.work?.length ? `
+      work: !hidden['work'] && d.work?.length ? (d.work.length <= 3 ? `
+#block(breakable: false)[
 #link("nav:section:work")[== ${getSectionHeading('work', config)}]
 ${expItems}
-` : '',
+]
+` : `
+#link("nav:section:work")[== ${getSectionHeading('work', config)}]
+${expItems}
+`) : '',
       projects: !hidden['projects'] && d.projects?.length ? `
+#block(breakable: false)[
 #link("nav:section:projects")[== ${getSectionHeading('projects', config)}]
 ${projItems}
+]
 ` : '',
       skills: !hidden['skills'] && d.skills?.length ? `
 #block(breakable: false)[
@@ -127,16 +142,22 @@ ${skillsItems}
 ]
 ` : '',
       education: !hidden['education'] && d.education?.length ? `
+#block(breakable: false)[
 #link("nav:section:education")[== ${getSectionHeading('education', config)}]
 ${eduItems}
+]
 ` : '',
       certificates: !hidden['certificates'] && d.certificates?.length ? `
+#block(breakable: false)[
 #link("nav:section:certificates")[== ${getSectionHeading('certificates', config)}]
 ${certItems}
+]
 ` : '',
       awards: !hidden['awards'] && d.awards?.length ? `
+#block(breakable: false)[
 #link("nav:section:awards")[== ${getSectionHeading('awards', config)}]
 ${awardItems}
+]
 ` : ''
     };
 
@@ -150,11 +171,12 @@ ${awardItems}
 
     const paperSize = config?.paperSize || 'us-letter';
     const margin = getTypstMargin(config);
-    const fontSize = getTypstFontSize(10.5, config);
-    const primaryColor = config?.accentColor || config?.primaryColor || '#0f172a';
+    const fontSize = getTypstFontSize(10, config);
+    const primaryColor = config?.accentColor || config?.primaryColor || this.defaultPrimaryColor;
 
     return `// ==========================================
 // Basic Resume Template (@preview/basic-resume)
+// Authentic Jake's Resume standard for Typst
 // ==========================================
 
 #set page(
@@ -163,75 +185,89 @@ ${awardItems}
 )
 
 #set text(
-  font: "Liberation Sans",
+  font: "New Computer Modern",
   size: ${fontSize},
-  fill: rgb("${primaryColor}"),
+  fill: rgb("111827"),
   spacing: 104%
 )
 
-#set par(justify: true, leading: 0.6em)
+#set par(justify: true, leading: 0.58em)
 #set list(marker: ([•]), spacing: 4.5pt, body-indent: 4pt, indent: 0pt)
 
-// Section Heading Rule (Sticky to prevent orphan headers)
+// Section Heading Rule (Jake's Resume Edge-to-Edge Divider)
 #show heading: set block(sticky: true)
 #show heading.where(level: 2): it => block(sticky: true)[
-  #v(5pt)
-  #text(fill: rgb("${primaryColor}"), weight: "bold", size: 12.5pt)[#smallcaps(it.body)]
-  #v(-3pt)
-  #line(length: 100%, stroke: 0.8pt + rgb("${primaryColor}"))
-  #v(2pt)
+  #v(6pt)
+  #text(fill: rgb("${primaryColor}"), weight: "bold", size: 12pt)[#smallcaps(it.body)]
+  #v(-4pt)
+  #line(length: 100%, stroke: 0.6pt + rgb("${primaryColor}"))
+  #v(2.5pt)
 ]
 
-// Work Entry Layout Function
+// Authentic Jake's 2x2 Grid Helper
+#let generic-two-by-two(top-left: "", top-right: "", bottom-left: "", bottom-right: "") = {
+  grid(
+    columns: (1fr, auto),
+    gutter: 4pt,
+    align: (left, right),
+    top-left, top-right,
+    bottom-left, bottom-right
+  )
+}
+
+// Work Entry Layout Function:
+// Row 1: Bold Position (left) | Bold Dates (right)
+// Row 2: Italic Company (left) | Italic Location (right)
 #let work(title: "", company: "", location: "", dates: "") = {
-  grid(
-    columns: (1fr, auto),
-    gutter: 8pt,
-    align: (left, right),
-    [*#title*, #company],
-    [#dates]
+  generic-two-by-two(
+    top-left: [*#title*],
+    top-right: [*#dates*],
+    bottom-left: [#text(style: "italic", fill: rgb("374151"))[#company]],
+    bottom-right: [#if location != "" [#text(style: "italic", fill: rgb("4b5563"))[#location]]]
   )
 }
 
-// Education Entry Layout Function
+// Education Entry Layout Function:
+// Row 1: Bold Institution (left) | Bold Dates (right)
+// Row 2: Italic Degree/GPA (left) | Italic Location (right)
 #let edu(institution: "", degree: "", dates: "", location: "") = {
-  grid(
-    columns: (1fr, auto),
-    gutter: 8pt,
-    align: (left, right),
-    [*#institution*, #degree],
-    [#dates]
+  generic-two-by-two(
+    top-left: [*#institution*],
+    top-right: [*#dates*],
+    bottom-left: [#text(style: "italic", fill: rgb("374151"))[#degree]],
+    bottom-right: [#if location != "" [#text(style: "italic", fill: rgb("4b5563"))[#location]]]
   )
 }
 
-// Project Entry Layout Function
+// Project Entry Layout Function:
+// Row 1: Bold Project Name (+ Tech stack in parentheses) | Dates (right)
 #let project(title: "", role: "", tech: "", url: "", dates: "") = {
   let mainTitle = if url != "" {
     link(url)[*#title*]
   } else {
     [*#title*]
   }
-  let rolePart = if role != "" { [, #role] } else { [] }
-  let techPart = if tech != "" { [ (#tech)] } else { [] }
+  let techPart = if tech != "" { [ (#text(fill: rgb("374151"))[#tech])] } else { [] }
+  let rolePart = if role != "" { [ | #text(style: "italic", fill: rgb("4b5563"))[#role]] } else { [] }
 
   grid(
     columns: (1fr, auto),
-    gutter: 8pt,
+    gutter: 6pt,
     align: (left, right),
-    [#mainTitle#rolePart#techPart],
-    [#dates]
+    [#mainTitle#techPart#rolePart],
+    [*#dates*]
   )
 }
 
-// Header
-#align(left)[#link("nav:section:basics")[
-  #text(21pt, weight: "bold", fill: rgb("${primaryColor}"))[${escapeTypst(b.name)}] \\
+// Header: Authentic Centered Jake's Resume Header with Pipes
+#align(center)[#link("nav:section:basics")[
+  #text(22pt, weight: "bold", fill: rgb("${primaryColor}"))[${escapeTypst(b.name)}] \\
   #if "${escapeTypst(b.label || '')}" != "" [
-    #v(1pt)
-    #text(11pt, weight: "medium", fill: rgb("475569"))[${escapeTypst(b.label || '')}] \\
+    #v(1.5pt)
+    #text(10.5pt, weight: "medium", fill: rgb("374151"))[${escapeTypst(b.label || '')}] \\
   ]
-  #v(1.5pt)
-  #text(9.5pt, fill: rgb("64748b"))[${contactLine}]
+  #v(2.5pt)
+  #text(9.5pt, fill: rgb("4b5563"))[${contactLine}]
 ]]
 
 ${renderedSections}

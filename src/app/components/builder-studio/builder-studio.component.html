@@ -1,0 +1,87 @@
+<div class="studio-body" [class.preview-expanded]="isPreviewExpanded()">
+
+  <!-- Left Editor Pane: Pure Navigation Sidebar + Active Form -->
+  <div class="editor-pane" [class.pane-hidden]="isPreviewExpanded()">
+
+    <!-- Navigation Tree Panel -->
+    <app-sidebar [sections]="store.sectionList" [availableSections]="store.availableSectionsToAdd()"
+      [activeSection]="store.activeSection()" [hiddenSections]="store.hiddenSections()"
+      (selectSection)="store.setActiveSection($event)"
+      (moveSection)="store.moveSection($event.id, $event.direction)"
+      (reorderSection)="store.reorderSection($event.fromIndex, $event.toIndex)"
+      (addSection)="store.addSectionToFlow($event)" (removeSection)="store.removeSectionFromFlow($event)"
+      (importJson)="onImportJsonFile($event)" (exportJson)="onExportJson()">
+    </app-sidebar>
+
+    <!-- Active Section Form Card -->
+    <main class="form-content">
+      <div class="form-scrollable" #formScrollable>
+        @switch (store.activeSection()) {
+        @case ('basics') { <app-basics-form /> }
+        @case ('summary') { <app-summary-form /> }
+        @case ('work') { <app-work-form /> }
+        @case ('projects') { <app-projects-form /> }
+        @case ('skills') { <app-skills-form /> }
+        @case ('education') { <app-education-form /> }
+        @case ('certificates') { <app-certificates-form /> }
+        @case ('awards') { <app-awards-form /> }
+        @case ('languages') { <app-languages-form /> }
+        @case ('interests') { <app-interests-form /> }
+        @case ('volunteer') { <app-volunteer-form /> }
+        @case ('references') { <app-references-form /> }
+        }
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Desktop Live Preview Pane -->
+  <app-preview class="desktop-preview" [class.pane-expanded]="isPreviewExpanded()"
+    [renderedPages]="renderedPages()" [templates]="templates" [selectedTemplateId]="store.selectedTemplateId()"
+    [isExpanded]="isPreviewExpanded()" (templateChange)="onTemplateChange($event)"
+    (toggleExpand)="isPreviewExpanded.set(!isPreviewExpanded())" (canvasClick)="onPreviewClick($event)">
+  </app-preview>
+
+  <!-- Mobile Floating Action Button (FAB) for Preview -->
+  <button
+    type="button"
+    class="mobile-preview-fab"
+    (click)="isMobilePreviewOpen.set(true)"
+    title="Preview Resume">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+    <span>Preview</span>
+  </button>
+
+  <!-- Mobile Preview Modal Dialog with Close Button -->
+  @if (isMobilePreviewOpen()) {
+    <div class="mobile-preview-modal-backdrop" (click)="isMobilePreviewOpen.set(false)">
+      <div class="mobile-preview-modal-card" (click)="$event.stopPropagation()">
+        <div class="mobile-preview-modal-header">
+          <span class="modal-preview-title">Resume Preview</span>
+          <button
+            type="button"
+            class="btn-close-preview-modal"
+            (click)="isMobilePreviewOpen.set(false)"
+            title="Close Preview">
+            ✕
+          </button>
+        </div>
+
+        <div class="mobile-preview-modal-body">
+          <app-preview
+            [renderedPages]="renderedPages()"
+            [templates]="templates"
+            [selectedTemplateId]="store.selectedTemplateId()"
+            [isExpanded]="true"
+            (templateChange)="onTemplateChange($event)"
+            (canvasClick)="onPreviewClick($event)">
+          </app-preview>
+        </div>
+      </div>
+    </div>
+  }
+
+</div>

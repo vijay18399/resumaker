@@ -31,3 +31,72 @@ html, body {
     border: 1px solid $color-border-subtle;
   }
 }
+
+// Global Sortable Fallback Drag element (attached to body during drag)
+.sortable-fallback-drag {
+  width: 204px !important;
+  min-height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 6px 8px !important;
+  border-radius: 8px !important;
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.22), 0 4px 10px -2px rgba(0, 0, 0, 0.08) !important;
+  cursor: grabbing !important;
+  opacity: 1 !important;
+  z-index: 10000 !important;
+  pointer-events: none !important;
+
+  .drag-handle {
+    width: 16px !important;
+    height: 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #ff385c !important;
+    opacity: 1 !important;
+    flex-shrink: 0 !important;
+
+    svg {
+      width: 14px !important;
+      height: 14px !important;
+      fill: currentColor !important;
+
+      circle {
+        fill: currentColor !important;
+      }
+    }
+  }
+
+  .nav-label {
+    flex: 1 !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #222222 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .item-controls {
+    display: flex !important;
+    align-items: center !important;
+    opacity: 0.8 !important;
+
+    .btn-ctrl {
+      width: 20px !important;
+      height: 20px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      color: #717171 !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      background: transparent !important;
+      border: none !important;
+    }
+  }
+}
+

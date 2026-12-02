@@ -1,13 +1,11 @@
 import { stripInternalNavLinks } from './nav-link-stripper';
 import { formatResumeDate, formatResumeDateRange, formatEducationScore } from './template.interface';
 import { BasicResumeTemplate } from './basic-resume.template';
-import { ModernCvTemplate } from './modern-cv.template';
-import { ModernResumeTemplate } from './modern-resume.template';
-import { ResumeOfaTemplate } from './resume-ofa.template';
-import { SimpleTechnicalTemplate } from './simple-technical.template';
-import { AtstheticCvTemplate } from './atsthetic-cv.template';
-import { BrilliantCvTemplate } from './brilliant-cv.template';
-import { GridCvTemplate } from './grid-cv.template';
+import { MeridianCvTemplate } from './meridian-cv.template';
+import { HorizonExecutiveTemplate } from './horizon-executive.template';
+import { NovaEditorialTemplate } from './nova-editorial.template';
+import { VanguardSwissTemplate } from './vanguard-swiss.template';
+import { NordicBentoTemplate } from './nordic-bento.template';
 import { ResumeData } from '../models/resume.model';
 
 const mockData: ResumeData = {
@@ -118,13 +116,11 @@ describe('Date Formatter Utility', () => {
 describe('Nav Links and Stripper in Templates', () => {
   const templates = [
     new BasicResumeTemplate(),
-    new ModernCvTemplate(),
-    new ModernResumeTemplate(),
-    new ResumeOfaTemplate(),
-    new SimpleTechnicalTemplate(),
-    new AtstheticCvTemplate(),
-    new BrilliantCvTemplate(),
-    new GridCvTemplate()
+    new MeridianCvTemplate(),
+    new HorizonExecutiveTemplate(),
+    new NovaEditorialTemplate(),
+    new VanguardSwissTemplate(),
+    new NordicBentoTemplate()
   ];
 
   templates.forEach(tpl => {

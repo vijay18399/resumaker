@@ -1,0 +1,231 @@
+@use '../../../styles/variables' as *;
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: block;
+  flex: 1;
+  height: calc(100vh - 46px);
+  width: 100vw;
+  overflow: hidden;
+}
+
+// Studio Body Layout
+.studio-body {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  width: 100vw;
+  overflow: hidden;
+  position: relative;
+}
+
+// Mobile Floating Action Button (FAB) for Preview - hidden on desktop
+.mobile-preview-fab {
+  display: none;
+}
+
+.mobile-preview-modal-backdrop {
+  display: none;
+}
+
+// Left Split: Editor Pane (SideNav + Form Cards)
+.editor-pane {
+  display: flex;
+  flex: 0 0 52%;
+  min-width: 520px;
+  max-width: 720px;
+  height: 100%;
+  border-right: 1px solid $color-border-subtle;
+  background: #ffffff;
+  overflow: hidden;
+  transition: all $transition-smooth;
+
+  &.pane-hidden {
+    display: none !important;
+  }
+
+  // Active Form Content Container
+  .form-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: #ffffff;
+
+    .form-scrollable {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 24px 28px 100px;
+      scrollbar-gutter: stable;
+
+      @include custom-scrollbar;
+    }
+  }
+}
+
+// Right Split: Live Preview Pane
+.desktop-preview {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: $color-bg-base;
+  overflow: hidden;
+  transition: all $transition-smooth;
+
+  &.pane-expanded {
+    flex: 1 0 100% !important;
+    max-width: 100vw !important;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// RESPONSIVE DESIGN (Tablets & Mobile Viewports)
+// -----------------------------------------------------------------------------
+
+@media (max-width: 1024px) {
+  .editor-pane {
+    flex: 0 0 50%;
+    min-width: 440px;
+  }
+}
+
+@media (max-width: 900px) {
+  .editor-pane {
+    flex-direction: column;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .studio-body {
+    height: calc(100vh - 46px);
+  }
+
+  // Hide Desktop Preview Pane completely on mobile
+  .desktop-preview {
+    display: none !important;
+  }
+
+  // Editor Pane occupies 100% width on Mobile
+  .editor-pane {
+    flex: 1 1 100%;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100vw;
+    border-right: none;
+
+    .form-content {
+      flex: 1;
+      min-height: 0;
+
+      .form-scrollable {
+        padding: 16px 14px 100px;
+      }
+    }
+  }
+
+  // Reveal Floating Action Button on Mobile
+  .mobile-preview-fab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    bottom: 24px;
+    right: 20px;
+    z-index: 100;
+    height: 48px;
+    padding: 0 20px;
+    background: #ff385c;
+    color: #ffffff;
+    border: none;
+    border-radius: 9999px;
+    box-shadow: 0 4px 14px rgba(255, 56, 92, 0.45);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:active {
+      transform: scale(0.95);
+      background: #e02447;
+    }
+  }
+
+  // Mobile Preview Modal Dialog
+  .mobile-preview-modal-backdrop {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    animation: fadeIn 0.2s ease-out;
+
+    .mobile-preview-modal-card {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      background: #f8fafc;
+      overflow: hidden;
+
+      .mobile-preview-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 48px;
+        padding: 0 16px;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        flex-shrink: 0;
+
+        .modal-preview-title {
+          font-size: 15px;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .btn-close-preview-modal {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          border: none;
+          background: #f1f5f9;
+          color: #475569;
+          font-size: 16px;
+          font-weight: 700;
+          cursor: pointer;
+
+          &:active {
+            background: #e2e8f0;
+          }
+        }
+      }
+
+      .mobile-preview-modal-body {
+        flex: 1;
+        overflow: hidden;
+
+        app-preview {
+          display: block;
+          height: 100%;
+        }
+      }
+    }
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

@@ -19,7 +19,8 @@ describe('ResumeStore', () => {
 
   it('should initialize with initial resume data and section list', () => {
     expect(store.resumeData()).toBeTruthy();
-    expect(store.sectionList.length).toBe(12); // Clean 12 standard resume content sections
+    expect(store.sectionList.length).toBe(6); // Default progressive-disclosure core sections
+    expect(store.sectionList.length + store.availableSectionsToAdd().length).toBe(12); // All 12 schema sections
     expect(store.activeSection()).toBe('basics');
   });
 
@@ -37,31 +38,34 @@ describe('ResumeStore', () => {
     expect(store.templateConfig().sectionTitles?.['work']).toBeUndefined();
   });
 
-  it('should automatically switch accent color to template default primary color on template switch if not customized', () => {
-    // Basic resume starts with #0f172a
+  it('should default all templates to black (#0f172a) and preserve custom accent color across template switches', () => {
     expect(store.templateConfig().accentColor).toBe('#0f172a');
 
-    // Switch to modern_cv -> should transition to modern_cv default (#dc3545)
-    store.setTemplate('modern_cv');
-    expect(store.selectedTemplateId()).toBe('modern_cv');
-    expect(store.templateConfig().accentColor).toBe('#dc3545');
-
-    // Switch to brilliant_cv -> should transition to brilliant_cv default (#2563eb)
-    store.setTemplate('brilliant_cv');
-    expect(store.selectedTemplateId()).toBe('brilliant_cv');
-    expect(store.templateConfig().accentColor).toBe('#2563eb');
-
-    // Switch to modern_resume -> should transition to modern_resume default (#0d9488)
-    store.setTemplate('modern_resume');
-    expect(store.templateConfig().accentColor).toBe('#0d9488');
+    // Switch to meridian_cv -> remains #0f172a default
+    store.setTemplate('meridian_cv');
+    expect(store.selectedTemplateId()).toBe('meridian_cv');
+    expect(store.templateConfig().accentColor).toBe('#0f172a');
 
     // Now user explicitly customizes color to custom purple
     store.updateTemplateConfig({ accentColor: '#7c3aed' });
     expect(store.templateConfig().accentColor).toBe('#7c3aed');
 
     // Switching templates should preserve user custom color override
-    store.setTemplate('modern_cv');
+    store.setTemplate('basic_resume');
     expect(store.templateConfig().accentColor).toBe('#7c3aed');
+  });
+
+  it('should migrate a previously selected Tech Executive template', () => {
+    localStorage.setItem('typst_resume_selected_template', 'tech_executive');
+    localStorage.setItem('typst_resume_template_config', JSON.stringify({ accentColor: '#222222' }));
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [ResumeStore]
+    });
+
+    const restoredStore = TestBed.inject(ResumeStore);
+    expect(restoredStore.selectedTemplateId()).toBe('meridian_cv');
+    expect(restoredStore.templateConfig().accentColor).toBe('#222222');
   });
 
   // --- Basics Mutations ---
@@ -214,10 +218,10 @@ describe('ResumeStore', () => {
     store.setActiveSection('skills');
     expect(store.activeSection()).toBe('skills');
 
-    store.toggleSectionVisibility('awards');
-    expect(store.hiddenSections()['awards']).toBeTrue();
-    store.toggleSectionVisibility('awards');
-    expect(store.hiddenSections()['awards']).toBeFalse();
+    store.toggleSectionVisibility('work');
+    expect(store.hiddenSections()['work']).toBeTrue();
+    store.toggleSectionVisibility('work');
+    expect(store.hiddenSections()['work']).toBeFalse();
 
     store.setActiveSection('basics');
     expect(store.isFirstSection()).toBeTrue();

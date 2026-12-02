@@ -256,8 +256,10 @@ export function renderExtraSections(d: ResumeData, config?: TemplateConfig): Rec
   }).join('\n');
 
   const languagesSnippet = (!hidden['languages'] && d.languages?.length) ? `
+#block(breakable: false)[
 #link("nav:section:languages")[== ${getSectionHeading('languages', config)}]
 ${langItems}
+]
 ` : '';
 
   // Interests
@@ -268,8 +270,10 @@ ${langItems}
   }).join('\n');
 
   const interestsSnippet = (!hidden['interests'] && d.interests?.length) ? `
+#block(breakable: false)[
 #link("nav:section:interests")[== ${getSectionHeading('interests', config)}]
 ${interestItems}
+]
 ` : '';
 
   // Volunteer
@@ -292,8 +296,10 @@ ${interestItems}
   }).join('\n\n');
 
   const volunteerSnippet = (!hidden['volunteer'] && d.volunteer?.length) ? `
+#block(breakable: false)[
 #link("nav:section:volunteer")[== ${getSectionHeading('volunteer', config)}]
 ${volunteerItems}
+]
 ` : '';
 
   // References
@@ -306,8 +312,10 @@ ${volunteerItems}
   }).join('\n\n');
 
   const referencesSnippet = (!hidden['references'] && d.references?.length) ? `
+#block(breakable: false)[
 #link("nav:section:references")[== ${getSectionHeading('references', config)}]
 ${refItems}
+]
 ` : '';
 
   return {

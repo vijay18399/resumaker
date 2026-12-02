@@ -32,13 +32,15 @@ export function stripInternalNavLinks(typstCode: string): string {
           }
 
           if (depth === 0) {
-            // content is from contentStart to contentEnd - 1
+            // Unwrap recursively in case nav:entry links are nested inside a nav:section link
             const inner = typstCode.slice(contentStart, contentEnd - 1);
-            result += inner;
+            result += stripInternalNavLinks(inner);
             i = contentEnd;
             break;
           }
         }
+        // Fallback for malformed nav links so index always advances cleanly
+        matchedPrefix = false;
       }
     }
 

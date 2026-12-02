@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://resumaker.vijayreddy.dev/sitemap.xml
+Sitemap: https://vijayreddy.dev/resumaker/sitemap.xml
 

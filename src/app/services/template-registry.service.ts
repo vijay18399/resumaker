@@ -3,13 +3,11 @@ import { ResumeData, TemplateId, TemplateMetadata, TemplateConfig } from '../mod
 import { ResumeTemplate, stripInternalNavLinks } from '../templates';
 import {
   BasicResumeTemplate,
-  ModernCvTemplate,
-  SimpleTechnicalTemplate,
-  BrilliantCvTemplate,
-  AtstheticCvTemplate,
-  GridCvTemplate,
-  ModernResumeTemplate,
-  ResumeOfaTemplate
+  MeridianCvTemplate,
+  HorizonExecutiveTemplate,
+  NovaEditorialTemplate,
+  VanguardSwissTemplate,
+  NordicBentoTemplate
 } from '../templates';
 
 /**
@@ -25,13 +23,11 @@ export class TemplateRegistryService {
   constructor() {
     this.registerAll([
       new BasicResumeTemplate(),
-      new ModernCvTemplate(),
-      new SimpleTechnicalTemplate(),
-      new BrilliantCvTemplate(),
-      new AtstheticCvTemplate(),
-      new GridCvTemplate(),
-      new ModernResumeTemplate(),
-      new ResumeOfaTemplate()
+      new MeridianCvTemplate(),
+      new HorizonExecutiveTemplate(),
+      new NovaEditorialTemplate(),
+      new VanguardSwissTemplate(),
+      new NordicBentoTemplate()
     ]);
   }
 
@@ -58,9 +54,15 @@ export class TemplateRegistryService {
   }
 
   getTemplate(id: TemplateId): ResumeTemplate {
-    // Support "pro" theme alias pointing to BasicResumeTemplate / ModernCvTemplate
+    // Support legacy theme aliases cleanly
     if (id === 'pro') {
       return this.templates.get('basic_resume') || Array.from(this.templates.values())[0];
+    }
+    if (id === 'nova_minimal') {
+      return this.templates.get('nova_editorial') || Array.from(this.templates.values())[0];
+    }
+    if (id === 'slate_monolith') {
+      return this.templates.get('nordic_bento') || Array.from(this.templates.values())[0];
     }
     return this.templates.get(id) || this.templates.get('basic_resume') || Array.from(this.templates.values())[0];
   }

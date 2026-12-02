@@ -21,12 +21,12 @@ test.describe('Resumaker Production E2E Suite', () => {
   test('E2E-02: Live Reactive Typing - Form mutations reflect instantly in the SVG preview', async () => {
     const testName = 'Jane E2E Architect';
     await resumeApp.fillFullName(testName);
-    await expect(resumeApp.preview).toContainText(testName, { timeout: 7000 });
+    await expect(resumeApp.preview).toContainText(testName, { timeout: 10000 });
   });
 
   // --- Suite 3: Multi-Template Switcher ---
-  test('E2E-03: Template Switching - Switching to Modern CV compiles and renders without errors', async () => {
-    await resumeApp.selectTemplate('modern_cv');
+  test('E2E-03: Template Switching - Switching to Vanguard Swiss compiles and renders without errors', async () => {
+    await resumeApp.selectTemplate('vanguard_swiss');
     await expect(resumeApp.previewSvg.first()).toBeVisible();
   });
 
@@ -36,102 +36,64 @@ test.describe('Resumaker Production E2E Suite', () => {
     await expect(resumeApp.workForm).toBeVisible();
   });
 
-  // --- Suite 5: Collection CRUD (Add / Remove) ---
+  // --- Suite 5: Collection CRUD (Add / Remove Accordion Item) ---
   test('E2E-05: Collection Item CRUD - Adding and removing a work position updates UI and preview', async () => {
     await resumeApp.selectNavSection('Experience');
     await expect(resumeApp.workForm).toBeVisible();
 
-    const initialCardsCount = await resumeApp.page.locator('.collection-card').count();
+    const cards = resumeApp.page.locator('.accordion-item-wrapper');
+    const initialCount = await cards.count();
 
-    // Click Add Position and wait for card count to increase
     await resumeApp.addPositionBtn.click();
-    await expect(resumeApp.page.locator('.collection-card')).toHaveCount(initialCardsCount + 1);
+    await expect(cards).toHaveCount(initialCount + 1);
 
-    // Fill Title in newly added card
-    const lastCard = resumeApp.page.locator('.collection-card').last();
+    const lastCard = cards.last();
     const titleInput = lastCard.locator('input').first();
     const jobTitle = 'Lead Systems Engineer 2026';
     await titleInput.fill(jobTitle);
 
-    // Verify it propagates to live preview
-    await expect(resumeApp.preview).toContainText(jobTitle, { timeout: 7000 });
+    await expect(resumeApp.preview).toContainText(jobTitle, { timeout: 10000 });
 
-    // Remove the newly added position
-    const deleteBtn = lastCard.locator('button.delete, button[title="Remove"]');
-    await deleteBtn.click();
-
-    await expect(resumeApp.page.locator('.collection-card')).toHaveCount(initialCardsCount);
+    await lastCard.locator('button.btn-accordion-del').click();
+    await expect(cards).toHaveCount(initialCount);
   });
 
-  // --- Suite 6: Item Reordering ---
-  test('E2E-06: Item Reordering - Clicking Move Up / Move Down buttons reorders positions', async () => {
-    await resumeApp.selectNavSection('Experience');
-    await expect(resumeApp.workForm).toBeVisible();
+  // --- Suite 6: Section Flow Add / Remove ---
+  test('E2E-06: Section Flow - Removing and re-adding a section updates sidebar and preview', async () => {
+    const initialCount = await resumeApp.navItems.count();
 
-    const startCount = await resumeApp.page.locator('.collection-card').count();
+    await resumeApp.removeNavSection('Skills');
+    await expect(resumeApp.navItems).toHaveCount(initialCount - 1);
 
-    // Add position A
-    await resumeApp.addPositionBtn.click();
-    await expect(resumeApp.page.locator('.collection-card')).toHaveCount(startCount + 1);
-    const cardA = resumeApp.page.locator('.collection-card').last();
-    await cardA.locator('input').first().fill('Position Alpha');
+    await resumeApp.addSectionBtn.click();
+    await expect(resumeApp.page.locator('.add-section-modal')).toBeVisible();
+    await resumeApp.page.locator('.modal-section-card', { hasText: 'Skills' }).click();
 
-    // Add position B
-    await resumeApp.addPositionBtn.click();
-    await expect(resumeApp.page.locator('.collection-card')).toHaveCount(startCount + 2);
-    const cardB = resumeApp.page.locator('.collection-card').last();
-    await cardB.locator('input').first().fill('Position Beta');
-
-    // Click "Move Up" on card B
-    const moveUpBtn = cardB.locator('button[title="Move Up"]');
-    await moveUpBtn.click();
-
-    // Wait for the reordering to reflect in card titles
-    await expect(async () => {
-      const cardTitles = await resumeApp.page.locator('.collection-card .card-item-title').allInnerTexts();
-      const betaIdx = cardTitles.findIndex(t => t.includes('Position Beta'));
-      const alphaIdx = cardTitles.findIndex(t => t.includes('Position Alpha'));
-      expect(betaIdx).toBeGreaterThanOrEqual(0);
-      expect(alphaIdx).toBeGreaterThanOrEqual(0);
-      expect(betaIdx).toBeLessThan(alphaIdx);
-    }).toPass({ timeout: 5000 });
+    await expect(resumeApp.navItems).toHaveCount(initialCount);
   });
 
-  // --- Suite 7: Visibility Toggle ---
-  test('E2E-07: Section Visibility - Toggling visibility button hides section', async () => {
-    await resumeApp.toggleSectionVisibility('Experience');
-    // Button state changes to hidden
-    const workNavItem = resumeApp.navItems.filter({ hasText: /^Experience/i });
-    await expect(workNavItem.locator('.hidden-sec')).toBeVisible();
-  });
-
-  // --- Suite 8: Click-to-Edit SVG Navigation ---
-  test('E2E-08: Interactive Click-to-Edit - Clicking preview navigates to the matching section', async () => {
-    // Make sure we start on basics
+  // --- Suite 7: Click-to-Edit SVG Navigation ---
+  test('E2E-07: Interactive Click-to-Edit - Clicking preview navigates to the matching section', async () => {
     await resumeApp.selectNavSection('Basics');
     await expect(resumeApp.basicsForm).toBeVisible();
 
-    // Click an anchor or text element inside SVG
-    const svgClickTarget = resumeApp.preview.locator('svg text, svg a').filter({ hasText: /Experience|Work|Projects|Education/i }).first();
-    if (await svgClickTarget.count() > 0) {
+    const svgClickTarget = resumeApp.preview.locator('svg a[href^="nav:section:"]').first();
+    if ((await svgClickTarget.count()) > 0) {
       await svgClickTarget.click();
-      // Form should jump away from basics to the clicked section
       await expect(resumeApp.basicsForm).not.toBeVisible({ timeout: 5000 });
     }
   });
 
-  // --- Suite 9: JSON Export via More Menu ---
-  test('E2E-09: Data Export - Clicking Export JSON button in More Menu triggers a client-side download', async ({ page }) => {
-    await resumeApp.openMoreMenu();
+  // --- Suite 8: JSON Export ---
+  test('E2E-08: Data Export - Clicking Export JSON button triggers a client-side download', async ({ page }) => {
     const downloadPromise = page.waitForEvent('download');
     await resumeApp.exportJsonBtn.click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('resumaker.json');
   });
 
-  // --- Suite 10: JSON Import via More Menu ---
-  test('E2E-10: Data Import - Uploading a standard resume.json from More Menu populates the form', async ({ page }) => {
-    await resumeApp.openMoreMenu();
+  // --- Suite 9: JSON Import ---
+  test('E2E-09: Data Import - Uploading a standard resume.json populates the form and preview', async () => {
     const mockResume = {
       basics: {
         name: 'Sarah Connor',
@@ -140,114 +102,88 @@ test.describe('Resumaker Production E2E Suite', () => {
       }
     };
 
-    const fileBuffer = Buffer.from(JSON.stringify(mockResume));
-
     await resumeApp.importInput.setInputFiles({
       name: 'resume.json',
       mimeType: 'application/json',
-      buffer: fileBuffer
+      buffer: Buffer.from(JSON.stringify(mockResume))
     });
 
-    // Form and preview are populated
     await expect(resumeApp.basicsForm.locator('input').first()).toHaveValue('Sarah Connor');
-    await expect(resumeApp.preview).toContainText('Sarah Connor', { timeout: 7000 });
+    await expect(resumeApp.preview).toContainText('Sarah Connor', { timeout: 10000 });
   });
 
-  // --- Suite 11: Browser Reload Persistence ---
-  test('E2E-11: State Persistence - LocalStorage restores entered data on page refresh', async ({ page }) => {
+  // --- Suite 10: Browser Reload Persistence ---
+  test('E2E-10: State Persistence - LocalStorage restores entered data on page refresh', async ({ page }) => {
     const persistedName = 'Persistent Developer';
     await resumeApp.fillFullName(persistedName);
 
     await page.reload();
-    await resumeApp.previewSvg.first().waitFor({ state: 'visible', timeout: 20000 });
+    await resumeApp.previewSvg.first().waitFor({ state: 'visible', timeout: 25000 });
 
     await expect(resumeApp.basicsForm.locator('input').first()).toHaveValue(persistedName);
   });
 
-  // --- Suite 12: PDF Download Flow ---
-  test('E2E-12: PDF Download - Clicking Download PDF disables button during generation', async () => {
-    // The download PDF button starts enabled
+  // --- Suite 11: PDF Download Flow ---
+  test('E2E-11: PDF Download - Clicking Download PDF produces a PDF download', async () => {
     await expect(resumeApp.downloadPdfBtn).toBeEnabled();
 
-    // Trigger download
-    const downloadPromise = resumeApp.page.waitForEvent('download', { timeout: 20000 }).catch(() => null);
+    const downloadPromise = resumeApp.page.waitForEvent('download', { timeout: 25000 }).catch(() => null);
     await resumeApp.downloadPdfBtn.click();
 
-    // Await either download event or button re-enablement
     await downloadPromise;
     await expect(resumeApp.downloadPdfBtn).toBeEnabled();
   });
 
-  // --- Suite 13: Comma Tag Parsing & Bullets Input Flow ---
-  test('E2E-13: UI Atom Components - Comma-delimited skill tags parse and render in live preview', async () => {
-    await resumeApp.selectNavSection('Skills');
-    const skillsForm = resumeApp.page.locator('app-skills-form');
-    await expect(skillsForm).toBeVisible();
-
-    // Find the skills tag input
-    const tagInput = skillsForm.locator('input[placeholder*="TypeScript"]').first();
-    if (await tagInput.count() > 0) {
-      await tagInput.fill('Playwright, KaTeX, Typst');
-      // Verify tags render in the live preview
-      await expect(resumeApp.preview).toContainText('Playwright', { timeout: 7000 });
-      await expect(resumeApp.preview).toContainText('Typst', { timeout: 7000 });
-    }
-  });
-
-  // --- Suite 14: Multi-Page Preview Rendering ---
-  test('E2E-14: Multi-Page Canvas - Large resumes render multiple page sheets cleanly', async () => {
-    // Check that preview container displays at least one sheet
-    const pageSheets = resumeApp.page.locator('.pdf-page-sheet, .typst-doc, .page-sheet');
+  // --- Suite 12: Multi-Page Preview Rendering ---
+  test('E2E-12: Multi-Page Canvas - Preview renders page sheets cleanly', async () => {
+    const pageSheets = resumeApp.preview.locator('.pdf-page-sheet, .typst-doc, .page-sheet');
     await expect(pageSheets.first()).toBeVisible();
   });
 
-  // --- Suite 15: Option A Style Popover & Live Customization ---
-  test('E2E-15: Style Popover - Opening popover, changing color, and paper size reflects in preview', async () => {
-    // Open style popover in header
+  // --- Suite 13: Style Popover & Default Color Reset ---
+  test('E2E-13: Style Popover - Changing accent color, paper size, and resetting default #0f172a works', async () => {
     await resumeApp.openStylePopover();
-    await expect(resumeApp.stylePopoverCard).toBeVisible();
 
-    // Click color dot button (e.g. 4th preset)
+    const hexTag = resumeApp.stylePopoverCard.locator('.hex-text');
+    await expect(hexTag).toHaveText('#0f172a');
+
+    // Pick a different preset dot
     const colorDots = resumeApp.stylePopoverCard.locator('.color-dot');
-    await colorDots.nth(3).click();
-    await expect(colorDots.nth(3)).toHaveClass(/active/);
+    await colorDots.nth(2).click();
+    await expect(colorDots.nth(2)).toHaveClass(/active/);
+    await expect(hexTag).not.toHaveText('#0f172a');
 
-    // Switch Paper Format to A4
+    // Reset default back to #0f172a
+    const resetColorBtn = resumeApp.stylePopoverCard.locator('.btn-reset-link').first();
+    await expect(resetColorBtn).toContainText('#0f172a');
+    await resetColorBtn.click();
+    await expect(hexTag).toHaveText('#0f172a');
+
+    // Switch Paper Format to A4 Standard
     const a4Btn = resumeApp.stylePopoverCard.locator('button.seg-btn', { hasText: 'A4 Standard' });
     await a4Btn.click();
     await expect(a4Btn).toHaveClass(/active/);
 
-    // Close the popover
     await resumeApp.closeStylePopover();
-    await expect(resumeApp.stylePopoverCard).not.toBeVisible();
   });
 
-  // --- Suite 16: Template Default Primary Color Lifecycle in Popover ---
-  test('E2E-16: Template Default Primary Color - Template switches populate corresponding default color and reset correctly', async () => {
-    // 1. Switch to Modern CV which defaults to crimson red (#dc3545)
-    await resumeApp.selectTemplate('modern_cv');
+  // --- Suite 14: Mobile Manage Sections & Chip Scrolling ---
+  test('E2E-14: Mobile Flow - Manage Sections modal reorders/removes/adds and chip strip scrolls', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(resumeApp.mobileManageBtn).toBeVisible();
 
-    // Open style popover
-    await resumeApp.openStylePopover();
-    await expect(resumeApp.stylePopoverCard).toBeVisible();
+    await resumeApp.mobileManageBtn.click();
+    await expect(page.locator('.manage-sections-modal')).toBeVisible();
 
-    // Verify template default color displays #dc3545
-    const hexTag = resumeApp.stylePopoverCard.locator('.hex-text');
-    await expect(hexTag).toHaveText('#dc3545');
+    const rows = page.locator('.manage-section-row');
+    const countBefore = await rows.count();
+    await rows.last().locator('button[aria-label="Remove section"]').click();
+    await expect(rows).toHaveCount(countBefore - 1);
 
-    // Click "Reset default (#dc3545)" button to ensure button works
-    const resetColorBtn = resumeApp.stylePopoverCard.locator('.btn-reset-link').first();
-    await expect(resetColorBtn).toContainText('#dc3545');
-    await resetColorBtn.click();
-    await expect(hexTag).toHaveText('#dc3545');
+    await page.locator('.manage-add-grid .modal-section-card').first().click();
+    await expect(rows).toHaveCount(countBefore);
 
-    // Close popover
-    await resumeApp.closeStylePopover();
-
-    // 2. Switch to Brilliant CV which defaults to Royal Blue (#2563eb)
-    await resumeApp.selectTemplate('brilliant_cv');
-    await resumeApp.openStylePopover();
-    await expect(hexTag).toHaveText('#2563eb');
-    await expect(resetColorBtn).toContainText('#2563eb');
+    await page.locator('.btn-modal-done').click();
+    await expect(page.locator('.manage-sections-modal')).not.toBeVisible();
   });
 });

@@ -28,14 +28,12 @@ export const CANONICAL_SECTION_TITLES: Record<FormSection, string> = {
 };
 
 export const TEMPLATE_DEFAULT_COLORS: Record<string, string> = {
-  basic_resume: '#0f172a',    // Dark Slate
-  modern_cv: '#dc3545',       // Awesome-CV Crimson Red
-  simple_technical: '#0f172a', // Slate Dark
-  brilliant_cv: '#2563eb',    // Royal Blue
-  atsthetic_cv: '#000000',    // Pure Black Classic
-  grid_cv: '#0f172a',         // Dark Slate
-  modern_resume: '#0d9488',   // Teal Accent
-  resume_ofa: '#0f172a'       // Classic Serif Dark
+  basic_resume: '#0f172a',
+  meridian_cv: '#0f172a',
+  horizon_executive: '#0f172a',
+  nova_editorial: '#0f172a',
+  vanguard_swiss: '#0f172a',
+  nordic_bento: '#0f172a'
 };
 
 export const COLOR_PRESETS = [

@@ -2,27 +2,16 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ResumeStore } from '../../services/resume-store.service';
 import { FormInputComponent } from '../ui/form-input.component';
+import { SectionTitleComponent } from '../ui/section-title.component';
 
 @Component({
   selector: 'app-basics-form',
   standalone: true,
-  imports: [CommonModule, FormInputComponent],
+  imports: [CommonModule, FormInputComponent, SectionTitleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="form-container">
-      <div class="form-section-header">
-        <div class="header-info">
-          <div class="header-icon-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-            </svg>
-          </div>
-          <div class="header-text">
-            <h1>Personal Information</h1>
-            <p>Your contact details, job title, and online profiles</p>
-          </div>
-        </div>
-      </div>
+      <app-section-title section="basics" />
 
       <div class="nuxt-card">
         <div class="form-vertical-flow">

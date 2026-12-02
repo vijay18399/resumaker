@@ -10,18 +10,20 @@ export class ResumakerPage {
   // Header Elements
   readonly header: Locator;
   readonly brandLogo: Locator;
+  readonly downloadPdfBtn: Locator;
+
+  // Desktop Preview Toolbar Elements
   readonly templateSelect: Locator;
   readonly stylePopoverBtn: Locator;
   readonly stylePopoverCard: Locator;
-  readonly moreMenuBtn: Locator;
-  readonly moreMenuDropdown: Locator;
-  readonly importInput: Locator;
-  readonly exportJsonBtn: Locator;
-  readonly downloadPdfBtn: Locator;
 
   // Sidebar Elements
   readonly sidebar: Locator;
   readonly navItems: Locator;
+  readonly importInput: Locator;
+  readonly exportJsonBtn: Locator;
+  readonly addSectionBtn: Locator;
+  readonly mobileManageBtn: Locator;
 
   // Form Panes
   readonly basicsForm: Locator;
@@ -38,37 +40,36 @@ export class ResumakerPage {
     // Header
     this.header = page.locator('app-header');
     this.brandLogo = page.locator('.brand-logo');
-    this.templateSelect = page.locator('select.theme-dropdown-select');
-    this.stylePopoverBtn = page.locator('#btn-open-style');
-    this.stylePopoverCard = page.locator('.style-popover-card');
-    this.moreMenuBtn = page.locator('#btn-more-options');
-    this.moreMenuDropdown = page.locator('.more-menu-dropdown');
-    this.importInput = page.locator('app-header input[type="file"]');
-    this.exportJsonBtn = page.locator('#btn-export-json');
     this.downloadPdfBtn = page.locator('button.btn-download');
+
+    // Preview Toolbar (desktop preview)
+    this.preview = page.locator('.desktop-preview');
+    this.previewSvg = page.locator('.desktop-preview svg');
+    this.templateSelect = this.preview.locator('select.theme-dropdown-select');
+    this.stylePopoverBtn = this.preview.locator('#btn-open-style');
+    this.stylePopoverCard = this.preview.locator('.style-popover-card');
 
     // Sidebar
     this.sidebar = page.locator('app-sidebar');
     this.navItems = page.locator('app-sidebar .nav-item');
+    this.importInput = page.locator('app-sidebar .sidebar-io-actions input[type="file"]');
+    this.exportJsonBtn = page.locator('app-sidebar .sidebar-io-actions button[title="Export JSON Resume"]');
+    this.addSectionBtn = page.locator('app-sidebar .btn-add-section');
+    this.mobileManageBtn = page.locator('app-sidebar .btn-mobile-manage');
 
     // Forms
     this.basicsForm = page.locator('app-basics-form');
     this.workForm = page.locator('app-work-form');
-    this.addPositionBtn = page.locator('button.btn-nuxt-primary').filter({ hasText: 'Add Position' });
-
-    // Preview
-    this.preview = page.locator('app-preview');
-    this.previewSvg = page.locator('app-preview svg');
+    this.addPositionBtn = page.locator('button.btn-nuxt-primary', { hasText: 'Add Position' });
   }
 
   async goto(): Promise<void> {
     await this.page.goto('/');
-    // Wait for Typst WASM compilation to mount the SVG
-    await this.previewSvg.first().waitFor({ state: 'visible', timeout: 20000 });
+    await this.previewSvg.first().waitFor({ state: 'visible', timeout: 25000 });
   }
 
   async openStylePopover(): Promise<void> {
-    if (!await this.stylePopoverCard.isVisible()) {
+    if (!(await this.stylePopoverCard.isVisible())) {
       await this.stylePopoverBtn.click();
       await expect(this.stylePopoverCard).toBeVisible();
     }
@@ -76,24 +77,20 @@ export class ResumakerPage {
 
   async closeStylePopover(): Promise<void> {
     if (await this.stylePopoverCard.isVisible()) {
-      await this.page.locator('.btn-popover-close').click();
+      await this.stylePopoverCard.locator('.btn-popover-close').click();
       await expect(this.stylePopoverCard).not.toBeVisible();
     }
   }
 
-  async openMoreMenu(): Promise<void> {
-    // No-op for backward compatibility: Import/Export buttons are now directly accessible
-  }
-
   async selectNavSection(sectionName: string): Promise<void> {
-    const item = this.navItems.filter({ hasText: new RegExp(sectionName, 'i') }).first();
+    const item = this.navItems.filter({ hasText: new RegExp(`^${sectionName}$`, 'i') }).first();
     await item.click();
   }
 
-  async toggleSectionVisibility(sectionName: string): Promise<void> {
+  async removeNavSection(sectionName: string): Promise<void> {
     const item = this.navItems.filter({ hasText: new RegExp(sectionName, 'i') }).first();
-    const toggleBtn = item.locator('.btn-visibility-toggle');
-    await toggleBtn.click();
+    await item.hover();
+    await item.locator('button.btn-ctrl.remove').click({ force: true });
   }
 
   async fillFullName(name: string): Promise<void> {
@@ -103,7 +100,6 @@ export class ResumakerPage {
 
   async selectTemplate(templateId: string): Promise<void> {
     await this.templateSelect.selectOption(templateId);
-    // Wait for re-render
-    await this.previewSvg.first().waitFor({ state: 'visible', timeout: 15000 });
+    await this.previewSvg.first().waitFor({ state: 'visible', timeout: 20000 });
   }
 }

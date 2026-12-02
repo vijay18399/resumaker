@@ -20,6 +20,8 @@ import { normalizeResumeData } from '../models/resume-normalizer';
 const STORAGE_KEY = 'typst_resume_studio_data';
 const TEMPLATE_KEY = 'typst_resume_selected_template';
 const TEMPLATE_CONFIG_KEY = 'typst_resume_template_config';
+const SECTION_ORDER_KEY = 'typst_resume_section_order';
+const ACTIVE_SECTIONS_KEY = 'typst_resume_active_sections';
 
 import { NAV_SECTIONS, type FormSection, type NavSectionItem } from '../models/section-nav.config';
 import { TemplateCustomization, DEFAULT_TEMPLATE_CONFIG, TEMPLATE_DEFAULT_COLORS } from '../models/template-config.model';
@@ -36,16 +38,30 @@ export class ResumeStore {
   readonly templateConfig = signal<TemplateCustomization>(this.loadInitialTemplateConfig());
   readonly activeSection = signal<FormSection>('basics');
   readonly activeSubItemId = signal<string | null>(null);
-  readonly customTypstCode = signal<string>('');
   readonly isCompiling = signal<boolean>(false);
   readonly compileDuration = signal<number | null>(null);
   readonly compilerError = signal<string | null>(null);
 
   // Sections navigation directly matching JSON Resume schema
-  readonly sections = signal<NavSectionItem[]>(NAV_SECTIONS);
+  readonly sections = signal<NavSectionItem[]>(this.loadInitialSections());
+
+  // Enabled section IDs (progressive disclosure: users only see sections they actually want/use)
+  readonly enabledSectionIds = signal<FormSection[]>(this.loadInitialEnabledSections());
+
+  // Visible sections list currently active in the user's workflow
+  readonly visibleSections = computed(() => {
+    const enabled = new Set(this.enabledSectionIds());
+    return this.sections().filter(s => enabled.has(s.id));
+  });
+
+  // Sections that can be added
+  readonly availableSectionsToAdd = computed(() => {
+    const enabled = new Set(this.enabledSectionIds());
+    return NAV_SECTIONS.filter(s => !enabled.has(s.id));
+  });
 
   get sectionList() {
-    return this.sections();
+    return this.visibleSections();
   }
 
   // Active step progress percentage
@@ -74,11 +90,22 @@ export class ResumeStore {
   readonly interests = computed(() => this.resumeData().interests || []);
   readonly volunteer = computed(() => this.resumeData().volunteer || []);
   readonly references = computed(() => this.resumeData().references || []);
-  readonly hiddenSections = computed(() => this.resumeData().hiddenSections || {});
+  readonly hiddenSections = computed<Record<string, boolean | undefined>>(() => {
+    const rawHidden = this.resumeData().hiddenSections || {};
+    const hidden: Record<string, boolean | undefined> = { ...rawHidden };
+    const enabled = new Set(this.enabledSectionIds());
+    // Any section not currently in the enabled list is automatically hidden from output
+    for (const sec of NAV_SECTIONS) {
+      if (!enabled.has(sec.id)) {
+        hidden[sec.id] = true;
+      }
+    }
+    return hidden;
+  });
 
   constructor() { }
 
-  // Toggle Section Visibility
+  // Toggle Section Visibility (Hide from PDF/Preview)
   toggleSectionVisibility(sectionKey: keyof NonNullable<ResumeData['hiddenSections']>): void {
     this.resumeData.update(prev => {
       const current = prev.hiddenSections || {};
@@ -91,6 +118,67 @@ export class ResumeStore {
       };
     });
     this.persist();
+  }
+
+  // Section Ordering & Dynamic Section Management (progressive disclosure)
+  moveSection(sectionId: FormSection, direction: 'up' | 'down'): void {
+    if (sectionId === 'basics') return;
+    const visible = this.visibleSections();
+    const visIdx = visible.findIndex(s => s.id === sectionId);
+    if (visIdx === -1) return;
+
+    const targetVisIdx = direction === 'up' ? visIdx - 1 : visIdx + 1;
+    if (targetVisIdx < 0 || targetVisIdx >= visible.length) return;
+    if (visible[targetVisIdx].id === 'basics') return;
+
+    const list = [...this.sections()];
+    const fromIdx = list.findIndex(s => s.id === sectionId);
+    const toIdx = list.findIndex(s => s.id === visible[targetVisIdx].id);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const [item] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, item);
+    this.sections.set(list);
+    this.persistSections();
+  }
+
+  reorderSection(fromIndex: number, toIndex: number): void {
+    if (fromIndex === toIndex) return;
+    const visible = this.visibleSections();
+    if (fromIndex < 0 || fromIndex >= visible.length || toIndex < 0 || toIndex >= visible.length) return;
+    const fromId = visible[fromIndex].id;
+    const toId = visible[toIndex].id;
+    if (fromId === 'basics' || toId === 'basics') return;
+
+    const list = [...this.sections()];
+    const realFrom = list.findIndex(s => s.id === fromId);
+    const realTo = list.findIndex(s => s.id === toId);
+    if (realFrom === -1 || realTo === -1) return;
+
+    const [item] = list.splice(realFrom, 1);
+    list.splice(realTo, 0, item);
+    this.sections.set(list);
+    this.persistSections();
+  }
+
+  addSectionToFlow(sectionId: FormSection): void {
+    if (!this.enabledSectionIds().includes(sectionId)) {
+      this.enabledSectionIds.update(ids => [...ids, sectionId]);
+      this.persistEnabledSections();
+    }
+    this.setActiveSection(sectionId);
+  }
+
+  removeSectionFromFlow(sectionId: FormSection): void {
+    if (sectionId === 'basics') return; // Basics is mandatory
+
+    this.enabledSectionIds.update(ids => ids.filter(id => id !== sectionId));
+    this.persistEnabledSections();
+
+    // If active section was removed, switch to previous or basics
+    if (this.activeSection() === sectionId) {
+      this.activeSection.set('basics');
+    }
   }
 
   isSectionHidden(sectionKey: keyof NonNullable<ResumeData['hiddenSections']>): boolean {
@@ -223,6 +311,21 @@ export class ResumeStore {
     if (this.activeSubItemId() === id) {
       this.activeSubItemId.set(null);
     }
+    this.persist();
+  }
+
+  reorderCollectionItems(collectionKey: 'work' | 'education' | 'projects' | 'skills' | 'certificates' | 'awards' | 'languages' | 'interests' | 'volunteer' | 'references', fromIndex: number, toIndex: number): void {
+    if (fromIndex === toIndex) return;
+    const currentList = [...((this.resumeData() as any)[collectionKey] || [])];
+    if (fromIndex < 0 || fromIndex >= currentList.length || toIndex < 0 || toIndex >= currentList.length) return;
+
+    const [movedItem] = currentList.splice(fromIndex, 1);
+    currentList.splice(toIndex, 0, movedItem);
+
+    this.resumeData.update(prev => ({
+      ...prev,
+      [collectionKey]: currentList
+    }));
     this.persist();
   }
 
@@ -729,16 +832,17 @@ export class ResumeStore {
     try {
       const saved = localStorage.getItem(TEMPLATE_CONFIG_KEY);
       if (saved) {
-        return { ...DEFAULT_TEMPLATE_CONFIG, ...JSON.parse(saved) };
+        const savedConfig = JSON.parse(saved);
+        return {
+          ...DEFAULT_TEMPLATE_CONFIG,
+          ...savedConfig,
+          accentColor: savedConfig.accentColor || DEFAULT_TEMPLATE_CONFIG.accentColor
+        };
       }
     } catch (e) { }
     const initialTmpl = this.loadInitialTemplate();
     const defaultColor = TEMPLATE_DEFAULT_COLORS[initialTmpl] || DEFAULT_TEMPLATE_CONFIG.accentColor || '#0f172a';
     return { ...DEFAULT_TEMPLATE_CONFIG, accentColor: defaultColor };
-  }
-
-  setCustomTypstCode(code: string): void {
-    this.customTypstCode.set(code);
   }
 
   resetToDefaults(): void {
@@ -782,16 +886,67 @@ export class ResumeStore {
     return normalizeResumeData(INITIAL_RESUME_DATA);
   }
 
+  private persistSections(): void {
+    try {
+      const order = this.sections().map(s => s.id);
+      localStorage.setItem(SECTION_ORDER_KEY, JSON.stringify(order));
+    } catch (e) { }
+  }
+
+  private persistEnabledSections(): void {
+    try {
+      localStorage.setItem(ACTIVE_SECTIONS_KEY, JSON.stringify(this.enabledSectionIds()));
+    } catch (e) { }
+  }
+
+  private loadInitialSections(): NavSectionItem[] {
+    try {
+      const saved = localStorage.getItem(SECTION_ORDER_KEY);
+      if (saved) {
+        const order: FormSection[] = JSON.parse(saved);
+        const map = new Map(NAV_SECTIONS.map(s => [s.id, s]));
+        const ordered: NavSectionItem[] = [];
+        for (const id of order) {
+          const item = map.get(id);
+          if (item) {
+            ordered.push(item);
+            map.delete(id);
+          }
+        }
+        for (const remaining of map.values()) {
+          ordered.push(remaining);
+        }
+        return ordered;
+      }
+    } catch (e) { }
+    return NAV_SECTIONS;
+  }
+
+  private loadInitialEnabledSections(): FormSection[] {
+    try {
+      const saved = localStorage.getItem(ACTIVE_SECTIONS_KEY);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) { }
+    // Default core flow (progressive disclosure): Basics, Summary, Experience, Projects, Skills, Education
+    return ['basics', 'summary', 'work', 'projects', 'skills', 'education'];
+  }
+
   private loadInitialTemplate(): TemplateId {
     try {
       const savedTmpl = localStorage.getItem(TEMPLATE_KEY);
-      if (savedTmpl) return savedTmpl;
+      if (savedTmpl) return this.migrateTemplateId(savedTmpl);
       const savedData = localStorage.getItem(STORAGE_KEY);
       if (savedData) {
         const parsed = JSON.parse(savedData);
-        if (parsed.meta?.theme) return parsed.meta.theme;
+        if (parsed.meta?.theme) return this.migrateTemplateId(parsed.meta.theme);
       }
     } catch (e) { }
     return INITIAL_RESUME_DATA.meta?.theme || 'pro';
+  }
+
+  private migrateTemplateId(id: TemplateId): TemplateId {
+    return (id === 'tech_executive' || id === 'clean_print_cv') ? 'meridian_cv' : id;
   }
 }
